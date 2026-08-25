@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GC-axis CNS Relapse Risk Calculator | ABC-DLBCL</title>
+<style>
+  :root{
+    --paper:#fdfaf6; --ink:#262626; --ink-soft:#5a574f;
+    --line:#e5dfd2; --accent:#b3541e; --accent-soft:#f2e297;
+    --low:#3a7d5d; --mid:#b3541e; --high:#a01f2f;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html{font-size:16px;}
+  body{
+    background:var(--paper); color:var(--ink);
+    font-family:Georgia,"Times New Roman",serif;
+    line-height:1.75; -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:760px;margin:0 auto;padding:64px 28px 96px;}
+  header .kicker{
+    font-family:-apple-system,"Helvetica Neue",Arial,sans-serif;
+    font-size:.78rem;letter-spacing:.22em;text-transform:uppercase;
+    color:var(--ink-soft);margin-bottom:14px;
+  }
+  h1{font-size:2.1rem;line-height:1.3;font-weight:700;margin-bottom:10px;}
+  header .sub{color:var(--ink-soft);font-size:1.02rem;max-width:620px;}
+  header .sub em{font-style:normal;color:var(--ink);border-bottom:2px solid var(--accent-soft);}
+  hr.rule{border:none;border-top:1px solid var(--line);margin:44px 0;}
+  h2{
+    font-family:-apple-system,"Helvetica Neue",Arial,sans-serif;
+    font-size:.82rem;letter-spacing:.18em;text-transform:uppercase;
+    color:var(--ink-soft);margin-bottom:22px;font-weight:600;
+  }
+  .field{margin-bottom:34px;}
+  .field .q{font-size:1.12rem;font-weight:700;margin-bottom:4px;}
+  .field .hint{font-size:.88rem;color:var(--ink-soft);margin-bottom:14px;}
+  .seg{display:flex;flex-wrap:wrap;gap:0;border:1px solid var(--line);border-radius:6px;overflow:hidden;}
+  .seg button{
+    flex:1;min-width:64px;padding:12px 8px;border:none;background:transparent;
+    font-family:inherit;font-size:1rem;color:var(--ink);cursor:pointer;
+    border-right:1px solid var(--line);transition:background .15s;
+  }
+  .seg button:last-child{border-right:none;}
+  .seg button.on{background:var(--ink);color:var(--paper);}
+  .seg button:hover:not(.on){background:#f4eee1;}
+  #result{display:none;}
+  .risk-figure{display:flex;align-items:baseline;gap:14px;margin:8px 0 6px;}
+  .risk-num{font-size:3.6rem;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;}
+  .risk-unit{font-size:1.2rem;color:var(--ink-soft);}
+  .risk-band{
+    font-family:-apple-system,"Helvetica Neue",Arial,sans-serif;
+    display:inline-block;font-size:.85rem;padding:3px 12px;border-radius:999px;
+    color:#fff;margin-bottom:18px;
+  }
+  .bar{position:relative;height:8px;background:linear-gradient(90deg,var(--low),var(--accent-soft) 45%,var(--high));border-radius:4px;margin:26px 0 8px;}
+  .bar .dot{position:absolute;top:50%;width:16px;height:16px;border-radius:50%;background:var(--ink);
+    border:3px solid var(--paper);transform:translate(-50%,-50%);transition:left .3s;}
+  .bar-lab{display:flex;justify-content:space-between;font-size:.75rem;color:var(--ink-soft);
+    font-family:-apple-system,"Helvetica Neue",Arial,sans-serif;}
+  .interp{font-size:.95rem;color:var(--ink-soft);margin-top:16px;}
+  .interp strong{color:var(--ink);}
+  #myd88-note{display:none;margin-top:18px;padding:14px 18px;background:#faf3d9;border-left:3px solid var(--accent-soft);font-size:.92rem;}
+  table.score{width:100%;border-collapse:collapse;font-size:.92rem;
+    font-family:-apple-system,"Helvetica Neue",Arial,sans-serif;}
+  table.score th,table.score td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;}
+  table.score th{font-weight:600;color:var(--ink-soft);font-size:.8rem;letter-spacing:.05em;}
+  .pts-rule{margin:18px 0 26px;font-size:.95rem;}
+  .pts-rule li{margin-left:20px;margin-bottom:4px;}
+  footer{font-size:.82rem;color:var(--ink-soft);}
+  footer p{margin-bottom:12px;}
+  .disc{border:1px solid var(--line);padding:18px 20px;border-radius:6px;background:#fff;}
+  .gene{font-style:italic;}
+  @media (max-width:560px){ h1{font-size:1.6rem;} .risk-num{font-size:2.8rem;} }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="kicker">GC-axis / MYD88 · ABC-DLBCL · Research Tool</div>
+  <h1>CNS Relapse Risk Calculator<br>for ABC-DLBCL</h1>
+  <p class="sub">A Firth penalised logistic model based on <em>IPI score</em>, <em>B symptoms</em> and <em>GC-axis (<span class="gene">GNA13</span> / <span class="gene">S1PR2</span> / <span class="gene">RHOA</span>) alteration status</em>, derived from the ABC subgroup of the Reddy cohort (n=78, 19 CNS-relapse events).</p>
+</header>
+
+<hr class="rule">
+
+<section>
+  <h2>1 · Patient inputs</h2>
+
+  <div class="field">
+    <div class="q">IPI score (0–5)</div>
+    <div class="hint">International Prognostic Index at diagnosis</div>
+    <div class="seg" id="seg-ipi">
+      <button data-v="0">0</button><button data-v="1">1</button><button data-v="2">2</button>
+      <button data-v="3">3</button><button data-v="4">4</button><button data-v="5">5</button>
+    </div>
+  </div>
+
+  <div class="field">
+    <div class="q">B symptoms</div>
+    <div class="hint">Fever, night sweats or weight loss at diagnosis</div>
+    <div class="seg" id="seg-b">
+      <button data-v="0">Absent</button><button data-v="1">Present</button>
+    </div>
+  </div>
+
+  <div class="field">
+    <div class="q">GC-axis alteration (<span class="gene">GNA13</span> / <span class="gene">S1PR2</span> / <span class="gene">RHOA</span>)</div>
+    <div class="hint">Non-synonymous mutation or copy-number change (|log2 CNA| ≥ 0.5) in any of the three genes, from panel sequencing</div>
+    <div class="seg" id="seg-gc">
+      <button data-v="0">Intact</button><button data-v="1">Altered</button>
+    </div>
+  </div>
+
+  <div class="field">
+    <div class="q"><span class="gene">MYD88</span> mutation <span style="font-weight:400;font-size:.85rem;color:var(--ink-soft)">(optional, for stratification note)</span></div>
+    <div class="seg" id="seg-m">
+      <button data-v="0">Negative / not tested</button><button data-v="1">Positive</button>
+    </div>
+  </div>
+</section>
+
+<hr class="rule">
+
+<section id="result">
+  <h2>2 · Estimated risk</h2>
+  <div class="risk-figure">
+    <span class="risk-num" id="risk-num">–</span>
+    <span class="risk-unit">% predicted CNS relapse risk<br><span style="font-size:.8rem">model estimate, ABC-DLBCL</span></span>
+  </div>
+  <span class="risk-band" id="risk-band"></span>
+  <div class="bar"><div class="dot" id="dot" style="left:0%"></div></div>
+  <div class="bar-lab"><span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span></div>
+  <p class="interp" id="interp"></p>
+  <div id="myd88-note"></div>
+</section>
+
+<hr class="rule">
+
+<section>
+  <h2>3 · Bedside points scorecard</h2>
+  <p style="font-size:.92rem;color:var(--ink-soft);margin-bottom:14px">When no calculator is available, an integer-points approximation (normalised coefficients) can be used:</p>
+  <ul class="pts-rule">
+    <li>IPI score: <strong>1 point per unit</strong></li>
+    <li>B symptoms: <strong>4 points</strong></li>
+    <li>GC-axis alteration: <strong>5 points</strong></li>
+  </ul>
+  <table class="score">
+    <tr><th>Total</th><th>Approx. risk</th><th>Total</th><th>Approx. risk</th></tr>
+    <tr><td>0</td><td>5.8%</td><td>8</td><td>38–39%</td></tr>
+    <tr><td>1</td><td>7.5%</td><td>9</td><td>44–47%</td></tr>
+    <tr><td>2</td><td>9.7%</td><td>10</td><td>53–54%</td></tr>
+    <tr><td>3</td><td>12.4%</td><td>11</td><td>61%</td></tr>
+    <tr><td>4</td><td>16%</td><td>12</td><td>68%</td></tr>
+    <tr><td>5</td><td>20–22%</td><td>13</td><td>74%</td></tr>
+    <tr><td>6</td><td>26–27%</td><td>14</td><td>79%</td></tr>
+    <tr><td>7</td><td>31–33%</td><td></td><td></td></tr>
+  </table>
+  <p style="font-size:.82rem;color:var(--ink-soft);margin-top:10px">Different input combinations with the same total give slightly different risks; ranges are shown. Use the calculator above for exact values.</p>
+</section>
+
+<hr class="rule">
+
+<footer>
+  <div class="disc">
+    <p><strong>Disclaimer</strong></p>
+    <p>This is a <strong>research prototype</strong> derived from a penalised regression model fitted in a single retrospective public cohort (ABC subgroup, n=78, 19 events). <strong>It has not been independently validated and must not be used alone to guide clinical decisions.</strong> Model: lp = −2.796 + 0.281×IPI + 1.168×B symptoms + 1.524×GC axis; risk = 1/(1+e<sup>−lp</sup>).</p>
+    <p>Cohort reference values: <span class="gene">MYD88</span>/GC-axis double-positive subgroup, crude CNS relapse rate 83.3% (5/6); double-negative 11.6% (5/43); four-stratum Gray test P = 2.0×10⁻⁴.</p>
+  </div>
+  <p style="margin-top:16px">Companion manuscript: GNA13–S1PR2–RHOA germinal-centre axis alterations predict CNS relapse and mark Bruton tyrosine kinase inhibitor sensitivity in ABC-DLBCL (under review). Version 2026-08-25.</p>
+</footer>
+
+</div>
+
+<script>
+const B0=-2.796, BI=0.281, BB=1.168, BG=1.524;
+const state={ipi:null,b:null,gc:null,m:0};
+function bind(id,key){
+  const seg=document.getElementById(id);
+  seg.querySelectorAll('button').forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      seg.querySelectorAll('button').forEach(b=>b.classList.remove('on'));
+      btn.classList.add('on');
+      state[key]=parseInt(btn.dataset.v);
+      update();
+    });
+  });
+}
+bind('seg-ipi','ipi'); bind('seg-b','b'); bind('seg-gc','gc'); bind('seg-m','m');
+function update(){
+  if(state.ipi===null||state.b===null||state.gc===null) return;
+  const lp=B0+BI*state.ipi+BB*state.b+BG*state.gc;
+  const r=1/(1+Math.exp(-lp)), pct=r*100;
+  document.getElementById('result').style.display='block';
+  document.getElementById('risk-num').textContent=pct.toFixed(1);
+  const dot=document.getElementById('dot'); dot.style.left=Math.min(99,Math.max(1,pct))+'%';
+  const band=document.getElementById('risk-band');
+  let txt,col;
+  if(pct<15){txt='Lower range';col='var(--low)';}
+  else if(pct<50){txt='Intermediate range';col='var(--mid)';}
+  else{txt='High range';col='var(--high)';}
+  band.textContent=txt; band.style.background=col;
+  document.getElementById('interp').innerHTML=
+    'Cohort reference: crude CNS relapse rate across the ABC subgroup was 24.4% (19/78); 52.4% (11/21) in GC-axis-altered versus 14.0% (8/57) in GC-axis-intact patients.'+
+    '<br><strong>This estimate is a model output, not an individual prognosis.</strong>';
+  const note=document.getElementById('myd88-note');
+  if(state.m===1&&state.gc===1){
+    note.style.display='block';
+    note.innerHTML='<strong><span class="gene">MYD88</span> / GC-axis double-positive:</strong> in the discovery cohort this subgroup had a crude CNS relapse rate of 83.3% (5/6) and an approximate 5-year cumulative incidence of 66.7% (versus 9.4% in double-negative patients; Gray P = 2.0×10⁻⁴). These patients are the priority population for prospective evaluation of risk-adapted CNS prophylaxis.';
+  } else { note.style.display='none'; }
+  document.getElementById('result').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+</script>
+</body>
+</html>
